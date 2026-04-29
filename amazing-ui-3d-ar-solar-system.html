@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amazing UI 3D AR Solar System</title>
+    <meta name="theme-color" content="#000033">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #000;
+            overflow: hidden;
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            touch-action: none;
+        }
+
+        /* Loading Screen */
+        #loading-amazing {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        #loading-amazing.fade-out {
+            opacity: 0;
+            transform: scale(0.8);
+        }
+
+        .loading-content {
+            text-align: center;
+            color: white;
+        }
+
+        .loading-logo {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(45deg, #FF6B6B, #4ECDC4, #45B7D1);
+            border-radius: 50%;
+            margin: 0 auto 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+            animation: logoPulse 2s ease-in-out infinite;
+            box-shadow: 0 20px 60px rgba(255, 255, 255, 0.3);
+        }
+
+        @keyframes logoPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .loading-title {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            background: linear-gradient(45deg, #FF6B6B, #4ECDC4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .loading-subtitle {
+            font-size: 18px;
+            opacity: 0.9;
+            margin-bottom: 30px;
+        }
+
+        .loading-bar {
+            width: 300px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 0 auto;
+        }
+
+        .loading-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #FF6B6B, #4ECDC4, #45B7D1);
+            border-radius: 3px;
+            animation: loadingProgress 2s ease-in-out infinite;
+        }
+
+        @keyframes loadingProgress {
+            0% { width: 0%; }
+            50% { width: 70%; }
+            100% { width: 100%; }
+        }
+
+        /* Main Container */
+        #ar-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #camera-view {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+            filter: brightness(0.3);
+        }
+
+        #webgl-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+        }
+
+        /* Amazing UI Panel */
+        .ui-panel {
+            position: fixed;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 25px;
+            color: white;
+            z-index: 1000;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .ui-panel:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Info Panel */
+        #info-amazing {
+            top: 30px;
+            left: 30px;
+            max-width: 380px;
+        }
+
+        .info-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .info-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(45deg, #FF6B6B, #4ECDC4);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-size: 20px;
+        }
+
+        .info-title {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(45deg, #FF6B6B, #4ECDC4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .info-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .stat-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(5px);
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.7);
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 14px;
+            font-weight: 700;
+            color: #4ECDC4;
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4ECDC4;
+            margin-left: 8px;
+            animation: statusPulse 2s infinite;
+        }
+
+        @keyframes statusPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.2); }
+        }
+
+        /* HUD Panel */
+        #hud-amazing {
+            top: 30px;
+            right: 30px;
+            min-width: 200px;
+        }
+
+        .hud-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: #FF6B6B;
+            display: flex;
+            align-items: center;
+        }
+
+        .hud-title::before {
+            content: '📊';
+            margin-right: 8px;
+        }
+
+        .hud-grid {
+            display: grid;
+            gap: 10px;
+        }
+
+        .hud-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .hud-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .hud-label {
+            color: #FF6B6B;
+            font-weight: 600;
+        }
+
+        .hud-value {
+            color: #4ECDC4;
+            font-weight: 700;
+        }
+
+        /* Control Panel */
+        #controls-amazing {
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            padding: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 90%;
+        }
+
+        .amazing-btn {
+            background: linear-gradient(135deg, rgba(255, 107, 107, 0.8), rgba(78, 205, 196, 0.8));
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 140px;
+            justify-content: center;
+        }
+
+        .amazing-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .amazing-btn:hover::before {
+            left: 100%;
+        }
+
+        .amazing-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(255, 107, 107, 0.4);
+            background: linear-gradient(135deg, rgba(255, 107, 107, 0.9), rgba(78, 205, 196, 0.9));
+        }
+
+        .amazing-btn:active {
+            transform: translateY(-1px);
+        }
+
+        .amazing-btn.active {
+            background: linear-gradient(135deg, rgba(76, 175, 80, 0.8), rgba(139, 195, 74, 0.8));
+            box-shadow: 0 15px 40px rgba(76, 175, 80, 0.4);
+        }
+
+        .btn-icon {
+            font-size: 18px;
+        }
+
+        .btn-text {
+            font-weight: 600;
+        }
+
+        /* Planet Details Modal */
+        #planet-details-amazing {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 25px;
+            padding: 40px;
+            color: white;
+            font-size: 16px;
+            z-index: 2000;
+            max-width: 450px;
+            width: 90%;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+            display: none;
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.8);
+            transition: all 0.4s ease;
+        }
+
+        #planet-details-amazing.show {
+            display: block;
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .details-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .details-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #FF6B6B, #4ECDC4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .details-subtitle {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .details-grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .detail-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(5px);
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .detail-value {
+            font-weight: 700;
+            color: #4ECDC4;
+        }
+
+        .close-details {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 107, 107, 0.8);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .close-details:hover {
+            background: rgba(255, 107, 107, 1);
+            transform: scale(1.1) rotate(90deg);
+        }
+
+        /* Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #FF6B6B, #4ECDC4);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(255, 107, 107, 0.4);
+            transition: all 0.3s ease;
+            z-index: 1001;
+            font-size: 24px;
+            color: white;
+        }
+
+        .fab:hover {
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: 0 15px 40px rgba(255, 107, 107, 0.6);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .ui-panel {
+                padding: 20px;
+            }
+            
+            #info-amazing {
+                top: 20px;
+                left: 20px;
+                max-width: 320px;
+            }
+            
+            #hud-amazing {
+                top: 20px;
+                right: 20px;
+                min-width: 180px;
+            }
+            
+            #controls-amazing {
+                bottom: 20px;
+                padding: 15px;
+                gap: 10px;
+            }
+            
+            .amazing-btn {
+                padding: 12px 20px;
+                font-size: 13px;
+                min-width: 120px;
+            }
+            
+            .info-title {
+                font-size: 18px;
+            }
+            
+            .loading-title {
+                font-size: 28px;
+            }
+            
+            .fab {
+                width: 50px;
+                height: 50px;
+                font-size: 20px;
+            }
+        }
+
+        /* Animations */
+        @keyframes slideInFromLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideInFromRight {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideInFromBottom {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .slide-in-left {
+            animation: slideInFromLeft 0.6s ease forwards;
+        }
+
+        .slide-in-right {
+            animation: slideInFromRight 0.6s ease forwards;
+        }
+
+        .slide-in-bottom {
+            animation: slideInFromBottom 0.6s ease forwards;
+        }
+
+        /* Hidden class */
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-amazing">
+        <div class="loading-content">
+            <div class="loading-logo">🌌</div>
+            <h1 class="loading-title">Amazing UI 3D AR</h1>
+            <p class="loading-subtitle">Solar System Experience</p>
+            <div class="loading-bar">
+                <div class="loading-progress"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AR Container -->
+    <div id="ar-container">
+        <video id="camera-view" autoplay playsinline></video>
+        <canvas id="webgl-canvas"></canvas>
+    </div>
+
+    <!-- Info Panel -->
+    <div id="info-amazing" class="ui-panel slide-in-left">
+        <div class="info-header">
+            <div class="info-icon">🌌</div>
+            <h2 class="info-title">Amazing AR</h2>
+        </div>
+        <div class="info-stats">
+            <div class="stat-item">
+                <span class="stat-label">3D Engine</span>
+                <span class="stat-value">WebGL <span class="status-indicator"></span></span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Camera</span>
+                <span class="stat-value" id="camera-status">Off</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Tracking</span>
+                <span class="stat-value" id="tracking-status">Off</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Planets</span>
+                <span class="stat-value" id="planet-count">7</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Selected</span>
+                <span class="stat-value" id="selected-planet">None</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Particles</span>
+                <span class="stat-value" id="particle-count">0</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- HUD Panel -->
+    <div id="hud-amazing" class="ui-panel slide-in-right">
+        <h3 class="hud-title">System Status</h3>
+        <div class="hud-grid">
+            <div class="hud-item">
+                <span class="hud-label">CAM_X:</span>
+                <span class="hud-value" id="hud-cam-x">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">CAM_Y:</span>
+                <span class="hud-value" id="hud-cam-y">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">CAM_Z:</span>
+                <span class="hud-value" id="hud-cam-z">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">FPS:</span>
+                <span class="hud-value" id="hud-fps">60</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">OBJECTS:</span>
+                <span class="hud-value" id="hud-objects">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">LIGHTS:</span>
+                <span class="hud-value" id="hud-lights">0</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Control Panel -->
+    <div id="controls-amazing" class="ui-panel slide-in-bottom">
+        <button class="amazing-btn" id="camera-amazing-btn">
+            <span class="btn-icon">📷</span>
+            <span class="btn-text">AR Camera</span>
+        </button>
+        <button class="amazing-btn" id="tracking-amazing-btn">
+            <span class="btn-icon">🧭</span>
+            <span class="btn-text">3D Tracking</span>
+        </button>
+        <button class="amazing-btn" id="reset-amazing-btn">
+            <span class="btn-icon">🔄</span>
+            <span class="btn-text">Reset View</span>
+        </button>
+        <button class="amazing-btn" id="rotate-amazing-btn">
+            <span class="btn-icon">🔄</span>
+            <span class="btn-text">Auto Rotate</span>
+        </button>
+        <button class="amazing-btn" id="zoom-amazing-btn">
+            <span class="btn-icon">🔍</span>
+            <span class="btn-text">Enhanced Zoom</span>
+        </button>
+        <button class="amazing-btn" id="lighting-amazing-btn">
+            <span class="btn-icon">💡</span>
+            <span class="btn-text">Dynamic Lighting</span>
+        </button>
+        <button class="amazing-btn" id="particles-amazing-btn">
+            <span class="btn-icon">✨</span>
+            <span class="btn-text">Particle Effects</span>
+        </button>
+    </div>
+
+    <!-- Planet Details Modal -->
+    <div id="planet-details-amazing">
+        <button class="close-details">×</button>
+        <div class="details-header">
+            <h2 class="details-title" id="details-name">Planet Name</h2>
+            <p class="details-subtitle" id="details-type">Type</p>
+        </div>
+        <div class="details-grid">
+            <div class="detail-item">
+                <span class="detail-label">Diameter</span>
+                <span class="detail-value" id="details-diameter">-</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Mass</span>
+                <span class="detail-value" id="details-mass">-</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Temperature</span>
+                <span class="detail-value" id="details-temp">-</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Orbital Period</span>
+                <span class="detail-value" id="details-period">-</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Moons</span>
+                <span class="detail-value" id="details-moons">-</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Distance from Sun</span>
+                <span class="detail-value" id="details-distance">-</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Action Button -->
+    <div class="fab" id="fab-menu">
+        ⚙️
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        class AmazingUI3DAR {
+            constructor() {
+                this.scene = null;
+                this.camera = null;
+                this.renderer = null;
+                this.planets = [];
+                this.particles = [];
+                this.cameraActive = false;
+                this.trackingActive = false;
+                this.autoRotate = false;
+                this.lightingActive = true;
+                this.particlesActive = false;
+                this.selectedPlanet = null;
+                this.animationFrame = 0;
+                this.fps = 60;
+                this.lastTime = performance.now();
+                
+                this.solarSystemData = {
+                    sun: { 
+                        name: 'Sun', 
+                        size: 60, 
+                        distance: 0, 
+                        color: 0xFFEB3B,
+                        emissive: 0xFF9800,
+                        type: 'Star',
+                        temp: '5,778 K',
+                        mass: '1.989 × 10³⁰ kg',
+                        diameter: '1.39 million km',
+                        period: 'N/A',
+                        moons: 'N/A',
+                        realDistance: '0 km'
+                    },
+                    mercury: { 
+                        name: 'Mercury', 
+                        size: 10, 
+                        distance: 120, 
+                        color: 0xB0B0B0,
+                        emissive: 0x616161,
+                        type: 'Terrestrial',
+                        temp: '167°C',
+                        mass: '3.301 × 10²³ kg',
+                        diameter: '4,879 km',
+                        period: '88 days',
+                        moons: '0',
+                        realDistance: '57.9 million km'
+                    },
+                    venus: { 
+                        name: 'Venus', 
+                        size: 18, 
+                        distance: 180, 
+                        color: 0xFFF8DC,
+                        emissive: 0xD2691E,
+                        type: 'Terrestrial',
+                        temp: '464°C',
+                        mass: '4.867 × 10²⁴ kg',
+                        diameter: '12,104 km',
+                        period: '225 days',
+                        moons: '0',
+                        realDistance: '108.2 million km'
+                    },
+                    earth: { 
+                        name: 'Earth', 
+                        size: 20, 
+                        distance: 250, 
+                        color: 0x64B5F6,
+                        emissive: 0x1565C0,
+                        type: 'Terrestrial',
+                        temp: '15°C',
+                        mass: '5.972 × 10²⁴ kg',
+                        diameter: '12,742 km',
+                        period: '365 days',
+                        moons: '1',
+                        realDistance: '149.6 million km'
+                    },
+                    mars: { 
+                        name: 'Mars', 
+                        size: 15, 
+                        distance: 350, 
+                        color: 0xFF8A65,
+                        emissive: 0xD84315,
+                        type: 'Terrestrial',
+                        temp: '-65°C',
+                        mass: '6.417 × 10²³ kg',
+                        diameter: '6,779 km',
+                        period: '687 days',
+                        moons: '2',
+                        realDistance: '227.9 million km'
+                    },
+                    jupiter: { 
+                        name: 'Jupiter', 
+                        size: 45, 
+                        distance: 500, 
+                        color: 0xFFD54F,
+                        emissive: 0xFF6F00,
+                        type: 'Gas Giant',
+                        temp: '-110°C',
+                        mass: '1.898 × 10²⁷ kg',
+                        diameter: '139,820 km',
+                        period: '12 years',
+                        moons: '79',
+                        realDistance: '778.5 million km'
+                    },
+                    saturn: { 
+                        name: 'Saturn', 
+                        size: 40, 
+                        distance: 650, 
+                        color: 0xFFE082,
+                        emissive: 0xF57C00,
+                        type: 'Gas Giant',
+                        temp: '-140°C',
+                        mass: '5.683 × 10²⁶ kg',
+                        diameter: '116,460 km',
+                        period: '29 years',
+                        moons: '82',
+                        realDistance: '1.432 billion km'
+                    }
+                };
+                
+                this.init();
+            }
+            
+            async init() {
+                this.initThreeJS();
+                this.create3DSolarSystem();
+                this.createStarfield();
+                this.setupEventListeners();
+                this.setupDeviceOrientation();
+                this.setup3DControls();
+                this.startAnimation();
+                this.showUIAnimations();
+                this.updateInfo();
+            }
+            
+            initThreeJS() {
+                this.scene = new THREE.Scene();
+                this.scene.background = null;
+                
+                this.camera = new THREE.PerspectiveCamera(
+                    75,
+                    window.innerWidth / window.innerHeight,
+                    0.1,
+                    3000
+                );
+                this.camera.position.set(0, 150, 600);
+                this.camera.lookAt(0, 0, 0);
+                
+                this.renderer = new THREE.WebGLRenderer({ 
+                    canvas: document.getElementById('webgl-canvas'),
+                    alpha: true,
+                    antialias: true,
+                    powerPreference: "high-performance"
+                });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.shadowMap.enabled = true;
+                this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                this.renderer.toneMappingExposure = 1.2;
+                
+                window.addEventListener('resize', () => {
+                    this.camera.aspect = window.innerWidth / window.innerHeight;
+                    this.camera.updateProjectionMatrix();
+                    this.renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+            }
+            
+            setupLights() {
+                this.lights = [];
+                
+                const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+                this.scene.add(ambientLight);
+                this.lights.push(ambientLight);
+                
+                this.sunLight = new THREE.PointLight(0xFFFFFF, 3, 1500);
+                this.sunLight.position.set(0, 0, 0);
+                this.sunLight.castShadow = true;
+                this.sunLight.shadow.mapSize.width = 4096;
+                this.sunLight.shadow.mapSize.height = 4096;
+                this.scene.add(this.sunLight);
+                this.lights.push(this.sunLight);
+                
+                const dirLight1 = new THREE.DirectionalLight(0xFFFFFF, 0.3);
+                dirLight1.position.set(100, 100, 100);
+                dirLight1.castShadow = true;
+                this.scene.add(dirLight1);
+                this.lights.push(dirLight1);
+                
+                const dirLight2 = new THREE.DirectionalLight(0x4FC3F7, 0.2);
+                dirLight2.position.set(-100, -50, -100);
+                this.scene.add(dirLight2);
+                this.lights.push(dirLight2);
+            }
+            
+            create3DSolarSystem() {
+                this.setupLights();
+                
+                Object.keys(this.solarSystemData).forEach(planetId => {
+                    const planetData = this.solarSystemData[planetId];
+                    
+                    const geometry = new THREE.SphereGeometry(planetData.size, 64, 64);
+                    
+                    const material = new THREE.MeshPhongMaterial({
+                        color: planetData.color,
+                        emissive: planetData.emissive,
+                        emissiveIntensity: planetId === 'sun' ? 0.8 : 0.1,
+                        shininess: planetId === 'sun' ? 100 : 50,
+                        specular: planetId === 'sun' ? 0xFFFFFF : 0x666666
+                    });
+                    
+                    const planet = new THREE.Mesh(geometry, material);
+                    planet.userData = planetData;
+                    planet.castShadow = true;
+                    planet.receiveShadow = true;
+                    
+                    this.scene.add(planet);
+                    this.planets.push(planet);
+                    
+                    if (planetId === 'saturn') {
+                        this.createSaturnRings(planet);
+                    }
+                    
+                    if (planetId !== 'sun') {
+                        this.createOrbit(planetData.distance);
+                    }
+                });
+                
+                this.updatePlanetPositions();
+            }
+            
+            createSaturnRings(saturn) {
+                const ringGroup = new THREE.Group();
+                
+                for (let i = 0; i < 3; i++) {
+                    const innerRadius = saturn.geometry.parameters.radius + 15 + i * 8;
+                    const outerRadius = innerRadius + 5;
+                    
+                    const ringGeometry = new THREE.RingGeometry(innerRadius, outerRadius, 128);
+                    const ringMaterial = new THREE.MeshPhongMaterial({
+                        color: 0xFFE082,
+                        emissive: 0xF57C00,
+                        emissiveIntensity: 0.2,
+                        transparent: true,
+                        opacity: 0.7 - i * 0.2,
+                        side: THREE.DoubleSide
+                    });
+                    
+                    const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+                    ring.rotation.x = Math.PI / 2;
+                    ringGroup.add(ring);
+                }
+                
+                saturn.add(ringGroup);
+            }
+            
+            createOrbit(distance) {
+                const points = [];
+                const segments = 128;
+                
+                for (let i = 0; i <= segments; i++) {
+                    const angle = (i / segments) * Math.PI * 2;
+                    points.push(new THREE.Vector3(
+                        Math.cos(angle) * distance,
+                        0,
+                        Math.sin(angle) * distance
+                    ));
+                }
+                
+                const geometry = new THREE.BufferGeometry().setFromPoints(points);
+                const material = new THREE.LineBasicMaterial({ 
+                    color: 0xFFFFFF, 
+                    opacity: 0.4, 
+                    transparent: true 
+                });
+                
+                const orbit = new THREE.Line(geometry, material);
+                this.scene.add(orbit);
+            }
+            
+            createStarfield() {
+                const starGeometry = new THREE.BufferGeometry();
+                const starCount = 10000;
+                const positions = new Float32Array(starCount * 3);
+                const colors = new Float32Array(starCount * 3);
+                
+                for (let i = 0; i < starCount * 3; i += 3) {
+                    positions[i] = (Math.random() - 0.5) * 2000;
+                    positions[i + 1] = (Math.random() - 0.5) * 2000;
+                    positions[i + 2] = (Math.random() - 0.5) * 2000;
+                    
+                    const color = new THREE.Color();
+                    color.setHSL(Math.random() * 0.2 + 0.5, 0.2, Math.random() * 0.8 + 0.2);
+                    colors[i] = color.r;
+                    colors[i + 1] = color.g;
+                    colors[i + 2] = color.b;
+                }
+                
+                starGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                starGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+                
+                const starMaterial = new THREE.PointsMaterial({
+                    size: 2,
+                    vertexColors: true,
+                    transparent: true,
+                    opacity: 0.8,
+                    sizeAttenuation: true
+                });
+                
+                this.starfield = new THREE.Points(starGeometry, starMaterial);
+                this.scene.add(this.starfield);
+            }
+            
+            updatePlanetPositions() {
+                this.planets.forEach((planet, index) => {
+                    const planetData = planet.userData;
+                    
+                    if (planetData.name === 'Sun') {
+                        planet.position.set(0, 0, 0);
+                        planet.rotation.y += 0.005;
+                    } else {
+                        const angle = this.animationFrame * (0.015 / Math.sqrt(planetData.distance / 100));
+                        const distance = planetData.distance;
+                        
+                        planet.position.x = Math.cos(angle) * distance;
+                        planet.position.z = Math.sin(angle) * distance;
+                        planet.position.y = Math.sin(angle * 2) * 30;
+                        
+                        planet.rotation.y += 0.01;
+                        planet.rotation.x += 0.002;
+                    }
+                });
+                
+                if (this.starfield) {
+                    this.starfield.rotation.y += 0.0001;
+                    this.starfield.rotation.x += 0.00005;
+                }
+                
+                document.getElementById('hud-cam-x').textContent = Math.round(this.camera.position.x);
+                document.getElementById('hud-cam-y').textContent = Math.round(this.camera.position.y);
+                document.getElementById('hud-cam-z').textContent = Math.round(this.camera.position.z);
+                document.getElementById('hud-objects').textContent = this.scene.children.length;
+                document.getElementById('hud-lights').textContent = this.lights.length;
+            }
+            
+            setupEventListeners() {
+                document.getElementById('camera-amazing-btn').addEventListener('click', () => {
+                    this.toggleCamera();
+                });
+                
+                document.getElementById('tracking-amazing-btn').addEventListener('click', () => {
+                    this.toggleTracking();
+                });
+                
+                document.getElementById('reset-amazing-btn').addEventListener('click', () => {
+                    this.resetView();
+                });
+                
+                document.getElementById('rotate-amazing-btn').addEventListener('click', () => {
+                    this.toggleAutoRotate();
+                });
+                
+                document.getElementById('zoom-amazing-btn').addEventListener('click', () => {
+                    this.toggleEnhancedZoom();
+                });
+                
+                document.getElementById('lighting-amazing-btn').addEventListener('click', () => {
+                    this.toggleDynamicLighting();
+                });
+                
+                document.getElementById('particles-amazing-btn').addEventListener('click', () => {
+                    this.toggleParticles();
+                });
+                
+                document.querySelector('.close-details').addEventListener('click', () => {
+                    this.closePlanetDetails();
+                });
+                
+                this.setupMouseControls();
+                this.setupTouchControls();
+            }
+            
+            setupMouseControls() {
+                let isMouseDown = false;
+                let mouseX = 0;
+                let mouseY = 0;
+                let targetRotationX = 0;
+                let targetRotationY = 0;
+                
+                const canvas = this.renderer.domElement;
+                
+                canvas.addEventListener('mousedown', (e) => {
+                    isMouseDown = true;
+                    mouseX = e.clientX;
+                    mouseY = e.clientY;
+                });
+                
+                canvas.addEventListener('mousemove', (e) => {
+                    if (!isMouseDown) return;
+                    
+                    const deltaX = e.clientX - mouseX;
+                    const deltaY = e.clientY - mouseY;
+                    
+                    targetRotationY += deltaX * 0.01;
+                    targetRotationX += deltaY * 0.01;
+                    
+                    mouseX = e.clientX;
+                    mouseY = e.clientY;
+                });
+                
+                canvas.addEventListener('mouseup', () => {
+                    isMouseDown = false;
+                });
+                
+                canvas.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    const zoomSpeed = 0.05;
+                    if (e.deltaY < 0) {
+                        this.camera.position.multiplyScalar(1 - zoomSpeed);
+                    } else {
+                        this.camera.position.multiplyScalar(1 + zoomSpeed);
+                    }
+                });
+                
+                const updateCameraRotation = () => {
+                    if (!this.trackingActive) {
+                        const radius = this.camera.position.length();
+                        this.camera.position.x = radius * Math.sin(targetRotationY) * Math.cos(targetRotationX);
+                        this.camera.position.y = radius * Math.sin(targetRotationX);
+                        this.camera.position.z = radius * Math.cos(targetRotationY) * Math.cos(targetRotationX);
+                        this.camera.lookAt(0, 0, 0);
+                    }
+                    requestAnimationFrame(updateCameraRotation);
+                };
+                updateCameraRotation();
+            }
+            
+            setupTouchControls() {
+                let touchStartX = 0;
+                let touchStartY = 0;
+                
+                const canvas = this.renderer.domElement;
+                
+                canvas.addEventListener('touchstart', (e) => {
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                });
+                
+                canvas.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    const deltaX = e.touches[0].clientX - touchStartX;
+                    const deltaY = e.touches[0].clientY - touchStartY;
+                    
+                    const spherical = new THREE.Spherical();
+                    spherical.setFromVector3(this.camera.position);
+                    spherical.theta -= deltaX * 0.01;
+                    spherical.phi += deltaY * 0.01;
+                    spherical.phi = Math.max(0.1, Math.min(Math.PI - 0.1, spherical.phi));
+                    
+                    this.camera.position.setFromSpherical(spherical);
+                    this.camera.lookAt(0, 0, 0);
+                    
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                });
+            }
+            
+            setupDeviceOrientation() {
+                if (window.DeviceOrientationEvent) {
+                    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+                        DeviceOrientationEvent.requestPermission()
+                            .then(response => {
+                                if (response === 'granted') {
+                                    this.startOrientationTracking();
+                                }
+                            })
+                            .catch(console.error);
+                    } else {
+                        this.startOrientationTracking();
+                    }
+                }
+            }
+            
+            startOrientationTracking() {
+                window.addEventListener('deviceorientation', (event) => {
+                    if (this.trackingActive) {
+                        const beta = event.beta || 0;
+                        const gamma = event.gamma || 0;
+                        const alpha = event.alpha || 0;
+                        
+                        const spherical = new THREE.Spherical();
+                        spherical.setFromVector3(this.camera.position);
+                        spherical.theta = THREE.MathUtils.degToRad(alpha);
+                        spherical.phi = THREE.MathUtils.degToRad(90 - beta);
+                        
+                        this.camera.position.setFromSpherical(spherical);
+                        this.camera.lookAt(0, 0, 0);
+                    }
+                });
+            }
+            
+            setup3DControls() {
+                this.raycaster = new THREE.Raycaster();
+                this.mouse = new THREE.Vector2();
+                
+                this.renderer.domElement.addEventListener('click', (e) => {
+                    this.mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                    this.mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                    
+                    this.raycaster.setFromCamera(this.mouse, this.camera);
+                    const intersects = this.raycaster.intersectObjects(this.planets);
+                    
+                    if (intersects.length > 0) {
+                        this.selectPlanet(intersects[0].object);
+                    }
+                });
+            }
+            
+            async toggleCamera() {
+                const cameraBtn = document.getElementById('camera-amazing-btn');
+                const cameraView = document.getElementById('camera-view');
+                
+                if (!this.cameraActive) {
+                    try {
+                        const stream = await navigator.mediaDevices.getUserMedia({
+                            video: { facingMode: 'environment' },
+                            audio: false
+                        });
+                        
+                        cameraView.srcObject = stream;
+                        this.cameraActive = true;
+                        cameraBtn.classList.add('active');
+                        document.getElementById('camera-status').textContent = 'AR Active';
+                    } catch (error) {
+                        console.error('Camera access failed:', error);
+                        alert('Camera access required for AR experience');
+                    }
+                } else {
+                    const stream = cameraView.srcObject;
+                    if (stream) {
+                        stream.getTracks().forEach(track => track.stop());
+                    }
+                    cameraView.srcObject = null;
+                    this.cameraActive = false;
+                    cameraBtn.classList.remove('active');
+                    document.getElementById('camera-status').textContent = 'Off';
+                }
+            }
+            
+            toggleTracking() {
+                this.trackingActive = !this.trackingActive;
+                const trackingBtn = document.getElementById('tracking-amazing-btn');
+                
+                if (this.trackingActive) {
+                    trackingBtn.classList.add('active');
+                    document.getElementById('tracking-status').textContent = 'Active';
+                } else {
+                    trackingBtn.classList.remove('active');
+                    document.getElementById('tracking-status').textContent = 'Off';
+                }
+            }
+            
+            resetView() {
+                this.camera.position.set(0, 150, 600);
+                this.camera.lookAt(0, 0, 0);
+                this.animationFrame = 0;
+            }
+            
+            toggleAutoRotate() {
+                this.autoRotate = !this.autoRotate;
+                const rotateBtn = document.getElementById('rotate-amazing-btn');
+                
+                if (this.autoRotate) {
+                    rotateBtn.classList.add('active');
+                } else {
+                    rotateBtn.classList.remove('active');
+                }
+            }
+            
+            toggleEnhancedZoom() {
+                const distances = [400, 600, 800, 1000, 1200];
+                const currentDistance = this.camera.position.length();
+                const closestDistance = distances.reduce((prev, curr) => 
+                    Math.abs(curr - currentDistance) < Math.abs(prev - currentDistance) ? curr : prev
+                );
+                const currentIndex = distances.indexOf(closestDistance);
+                const nextIndex = (currentIndex + 1) % distances.length;
+                const newDistance = distances[nextIndex];
+                
+                const direction = this.camera.position.clone().normalize();
+                this.camera.position.copy(direction.multiplyScalar(newDistance));
+                this.camera.lookAt(0, 0, 0);
+            }
+            
+            toggleDynamicLighting() {
+                this.lightingActive = !this.lightingActive;
+                const lightingBtn = document.getElementById('lighting-amazing-btn');
+                
+                if (this.lightingActive) {
+                    this.sunLight.intensity = 3;
+                    lightingBtn.classList.add('active');
+                } else {
+                    this.sunLight.intensity = 1;
+                    lightingBtn.classList.remove('active');
+                }
+            }
+            
+            toggleParticles() {
+                this.particlesActive = !this.particlesActive;
+                const particlesBtn = document.getElementById('particles-amazing-btn');
+                
+                if (this.particlesActive) {
+                    if (!this.particleSystem) {
+                        this.createParticleEffects();
+                    }
+                    this.particleSystem.visible = true;
+                    particlesBtn.classList.add('active');
+                } else {
+                    if (this.particleSystem) {
+                        this.particleSystem.visible = false;
+                    }
+                    particlesBtn.classList.remove('active');
+                }
+                
+                document.getElementById('particle-count').textContent = this.particles.length;
+            }
+            
+            createParticleEffects() {
+                const particleGeometry = new THREE.BufferGeometry();
+                const particleCount = 5000;
+                const positions = new Float32Array(particleCount * 3);
+                const velocities = new Float32Array(particleCount * 3);
+                
+                for (let i = 0; i < particleCount * 3; i += 3) {
+                    positions[i] = (Math.random() - 0.5) * 100;
+                    positions[i + 1] = (Math.random() - 0.5) * 100;
+                    positions[i + 2] = (Math.random() - 0.5) * 100;
+                    
+                    velocities[i] = (Math.random() - 0.5) * 0.5;
+                    velocities[i + 1] = (Math.random() - 0.5) * 0.5;
+                    velocities[i + 2] = (Math.random() - 0.5) * 0.5;
+                }
+                
+                particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                particleGeometry.setAttribute('velocity', new THREE.BufferAttribute(velocities, 3));
+                
+                const particleMaterial = new THREE.PointsMaterial({
+                    color: 0xFFEB3B,
+                    size: 3,
+                    transparent: true,
+                    opacity: 0.6,
+                    blending: THREE.AdditiveBlending
+                });
+                
+                this.particleSystem = new THREE.Points(particleGeometry, particleMaterial);
+                this.particleSystem.position.set(0, 0, 0);
+                this.scene.add(this.particleSystem);
+                this.particles.push(this.particleSystem);
+            }
+            
+            selectPlanet(planet) {
+                this.selectedPlanet = planet;
+                const planetData = planet.userData;
+                
+                document.getElementById('selected-planet').textContent = planetData.name;
+                
+                document.getElementById('details-name').textContent = planetData.name;
+                document.getElementById('details-type').textContent = planetData.type;
+                document.getElementById('details-diameter').textContent = planetData.diameter;
+                document.getElementById('details-mass').textContent = planetData.mass;
+                document.getElementById('details-temp').textContent = planetData.temp;
+                document.getElementById('details-period').textContent = planetData.period;
+                document.getElementById('details-moons').textContent = planetData.moons;
+                document.getElementById('details-distance').textContent = planetData.realDistance;
+                
+                document.getElementById('planet-details-amazing').classList.add('show');
+                
+                const originalScale = planet.scale.x;
+                planet.scale.set(1.5, 1.5, 1.5);
+                
+                setTimeout(() => {
+                    planet.scale.set(originalScale, originalScale, originalScale);
+                }, 1000);
+            }
+            
+            closePlanetDetails() {
+                document.getElementById('planet-details-amazing').classList.remove('show');
+            }
+            
+            showUIAnimations() {
+                setTimeout(() => {
+                    document.getElementById('loading-amazing').classList.add('fade-out');
+                    setTimeout(() => {
+                        document.getElementById('loading-amazing').style.display = 'none';
+                    }, 800);
+                }, 2000);
+            }
+            
+            updateInfo() {
+                document.getElementById('planet-count').textContent = this.planets.length;
+                document.getElementById('particle-count').textContent = this.particles.length;
+            }
+            
+            startAnimation() {
+                const animate = () => {
+                    requestAnimationFrame(animate);
+                    
+                    const currentTime = performance.now();
+                    const deltaTime = currentTime - this.lastTime;
+                    this.fps = Math.round(1000 / deltaTime);
+                    this.lastTime = currentTime;
+                    document.getElementById('hud-fps').textContent = this.fps;
+                    
+                    this.animationFrame += 0.01;
+                    
+                    if (this.autoRotate) {
+                        const radius = this.camera.position.length();
+                        const angle = this.animationFrame * 0.3;
+                        this.camera.position.x = radius * Math.cos(angle);
+                        this.camera.position.z = radius * Math.sin(angle);
+                        this.camera.lookAt(0, 0, 0);
+                    }
+                    
+                    this.updatePlanetPositions();
+                    
+                    if (this.particleSystem && this.particlesActive) {
+                        const positions = this.particleSystem.geometry.attributes.position.array;
+                        const velocities = this.particleSystem.geometry.attributes.velocity.array;
+                        
+                        for (let i = 0; i < positions.length; i += 3) {
+                            positions[i] += velocities[i];
+                            positions[i + 1] += velocities[i + 1];
+                            positions[i + 2] += velocities[i + 2];
+                            
+                            const distance = Math.sqrt(
+                                positions[i] * positions[i] + 
+                                positions[i + 1] * positions[i + 1] + 
+                                positions[i + 2] * positions[i + 2]
+                            );
+                            
+                            if (distance > 200) {
+                                positions[i] = (Math.random() - 0.5) * 50;
+                                positions[i + 1] = (Math.random() - 0.5) * 50;
+                                positions[i + 2] = (Math.random() - 0.5) * 50;
+                            }
+                        }
+                        
+                        this.particleSystem.geometry.attributes.position.needsUpdate = true;
+                    }
+                    
+                    this.renderer.render(this.scene, this.camera);
+                };
+                animate();
+            }
+        }
+        
+        // Initialize Amazing UI 3D AR Solar System
+        window.addEventListener('DOMContentLoaded', () => {
+            new AmazingUI3DAR();
+        });
+    </script>
+</body>
+</html>
